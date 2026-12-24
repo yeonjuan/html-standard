@@ -21,6 +21,8 @@ export interface ElementAdapter<N = unknown> {
 
   /**
    * Returns the ancestor elements, with the first one being the direct parent.
+   * Unless they end with `<html>`, there may be further ancestors which are not
+   * known, and only what is wrong regardless of them is reported.
    */
   ancestors?: () => Iterable<ElementAdapter<N>>;
 
@@ -31,8 +33,11 @@ export interface ElementAdapter<N = unknown> {
 }
 
 /**
- * An element, the data of a text node, or `null` for a node to ignore such as a
- * comment or a template expression.
+ * An element, the data of a text node, or `null` for content which is not known,
+ * such as a template expression. Use an empty string for a comment.
+ *
+ * As `null` stands for any number of nodes, neither the order of the other
+ * children nor missing content is reported next to it.
  */
 export type ChildAdapter<N = unknown> = ElementAdapter<N> | string | null;
 

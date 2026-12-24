@@ -102,6 +102,7 @@ export class ContentSpec<N> implements types.ContentSpec<N> {
     }
 
     const errors: types.ContentError<N>[] = [];
+    const { tokens: found, hasUnknown } = this.tokenize(children);
     const report = (token: Token<N> | null, reason: string) =>
       errors.push({
         index: token?.index ?? null,
@@ -115,13 +116,17 @@ export class ContentSpec<N> implements types.ContentSpec<N> {
     // Report the children which are not allowed at any position first, so that
     // they do not hide problems with the order of the others.
     const leaves = allowedLeaves(content);
-    const tokens = this.tokenize(children).filter((token) => {
+    const tokens = found.filter((token) => {
       if (leaves.some((leaf) => matches(leaf, token))) {
         return true;
       }
       report(token, `${describeToken(token)} is not allowed in ${parentName}`);
       return false;
     });
+
+    if (hasUnknown) {
+      return { valid: errors.length === 0, errors };
+    }
 
     const ordered = content.intermixScripts
       ? tokens.filter((token) => !matches(scripts, token))
@@ -137,18 +142,27 @@ export class ContentSpec<N> implements types.ContentSpec<N> {
             (expected && `, expected ${expected}`),
         );
       } else {
-        report(null, `${parentName} is missing ${expected}`);
+        // Prefer the content which completes the model over optional content.
+        const completing = result.expected.filter(
+          (leaf) =>
+            match<Token<N> | null>(content.model, [...ordered, null], (l, t) =>
+              t === null ? l === leaf : matches(l, t),
+            ).matched,
+        );
+        const missing =
+          completing.length > 0 ? describeExpected(completing) : expected;
+        report(null, `${parentName} is missing ${missing}`);
       }
     }
 
     const counts = content.counts ?? {};
     for (const name of Object.keys(counts)) {
       const { min, max } = counts[name];
-      const found = tokens.filter((token) => token.element?.name === name);
-      if (found.length < min) {
+      const named = tokens.filter((token) => token.element?.name === name);
+      if (named.length < min) {
         report(null, `${parentName} is missing <${name}>`);
       }
-      for (const token of found.slice(max)) {
+      for (const token of named.slice(max)) {
         report(token, `${parentName} must not have more than ${max} <${name}>`);
       }
     }
@@ -179,24 +193,30 @@ export class ContentSpec<N> implements types.ContentSpec<N> {
   };
 
   /**
-   * Leaves out ignored nodes, inter-element whitespace and unknown elements.
+   * Leaves out inter-element whitespace and elements without a content model.
    */
-  private tokenize(children: Iterable<types.ChildAdapter<N>>): Token<N>[] {
+  private tokenize(children: Iterable<types.ChildAdapter<N>>): {
+    tokens: Token<N>[];
+    hasUnknown: boolean;
+  } {
     const tokens: Token<N>[] = [];
+    let hasUnknown = false;
     let index = -1;
     for (const child of children) {
       index++;
-      if (typeof child === "string") {
+      if (child === null) {
+        hasUnknown = true;
+      } else if (typeof child === "string") {
         if (NON_WHITESPACE.test(child)) {
           tokens.push({ index, child, element: null });
         }
-      } else if (child) {
+      } else {
         const element = ElementState.from(child, this.state);
         if (isKnownElement(element.name)) {
           tokens.push({ index, child, element });
         }
       }
     }
-    return tokens;
+    return { tokens, hasUnknown };
   }
 }

@@ -51,13 +51,16 @@ const isLinkAllowedInBody: Condition = (element) => {
   return rel.length > 0 && rel.every((type) => BODY_OK_LINK_TYPES.has(type));
 };
 
-const isInsideMap: Condition = (element) => {
-  for (const ancestor of element.ancestors()) {
-    if (ancestor.name === "map") {
+const mayBeInsideMap: Condition = (element) => {
+  for (const { name } of element.ancestors()) {
+    if (name === "map") {
       return true;
     }
+    if (name === "html") {
+      return false;
+    }
   }
-  return false;
+  return true;
 };
 
 const names = (value: string) => new Set(value.split(" "));
@@ -79,7 +82,7 @@ const MEMBERS: Record<Category, Set<string>> = {
 };
 
 const IN_BODY: Record<string, Condition> = {
-  area: isInsideMap,
+  area: mayBeInsideMap,
   link: isLinkAllowedInBody,
   meta: hasAttribute("itemprop"),
 };

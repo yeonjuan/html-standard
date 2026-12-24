@@ -87,7 +87,7 @@ const adapt = (node: Element): ElementAdapter<Element> => ({
   children: () =>
     Array.from(node.childNodes, (child) => {
       if (child instanceof Element) return adapt(child);
-      return child instanceof Text ? child.data : null;
+      return child instanceof Text ? child.data : "";
     }),
   *ancestors() {
     for (let parent = node.parentElement; parent; parent = parent.parentElement)
@@ -98,7 +98,8 @@ const adapt = (node: Element): ElementAdapter<Element> => ({
 element(adapt(ul)).content.validate();
 ```
 
-- A child is an adapter, a string for text, or `null` for a node to ignore such as a comment or a template expression.
+- A child is an adapter, a string for text (empty for a comment), or `null` for content which is not known, such as a template expression.
+- What is not known is not reported. Next to `null`, only children which are never allowed are errors, not their order or missing content. Unless `ancestors` ends with `<html>`, there may be further ancestors.
 - `node` is your own node. Get it back from `error.child.node` and `error.ancestor.node`. It is also needed to check which control a `<label>` belongs to.
 - `validate()` checks only the direct children, and `validateInContext()` checks one element against its ancestors. Call both for each element to validate a whole tree.
 - The tree is expected to be what an HTML parser would produce. If your tree leaves out implied elements such as `<head>`, they are reported as missing.

@@ -3,7 +3,7 @@ import type { ChildAdapter, ElementAdapter } from "../../types/index.js";
 export interface TestNode {
   name: string;
   attributes: Record<string, string>;
-  /** `null` is a comment. */
+  /** `null` is unknown content. */
   children: (TestNode | string | null)[];
   parent: TestNode | null;
 }

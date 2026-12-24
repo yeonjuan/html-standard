@@ -11,7 +11,7 @@ export const documents: [string, TestNode, string[]][] = [
       "div",
       h("header", h("nav", h("ul", h("li", h("a[href=x]", "Home"))))),
       "\n",
-      null,
+      "",
       h(
         "main",
         h(
@@ -114,7 +114,7 @@ export const documents: [string, TestNode, string[]][] = [
     h("dl", h("div", h("dt")), h("dt"), h("dd", h("div", h("p")))),
     [
       "<dt> is not allowed at this position in <dl>, expected <div>",
-      "<div> is missing <dt> or <dd>",
+      "<div> is missing <dd>",
     ],
   ],
   [

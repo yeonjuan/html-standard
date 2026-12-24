@@ -20,7 +20,7 @@ describe("content.validate", () => {
     ["ul > li, script", h("ul", h("li"), h("script"), h("li"))],
     ["whitespace in ul", h("ul", "\n  ", h("li"), "\n")],
     ["whitespace in br", h("br", " ")],
-    ["comment in ul", h("ul", null)],
+    ["comment in ul", h("ul", "")],
     ["custom element in p", h("p", h("my-element"))],
     ["empty dl", h("dl")],
     ["dl > groups", h("dl", h("dt"), h("dt"), h("dd"), h("dt"), h("dd"))],
@@ -62,14 +62,18 @@ describe("content.validate", () => {
     [h("br", h("b")), ["<b> is not allowed in <br>"]],
     [h("div", h("li")), ["<li> is not allowed in <div>"]],
     [h("p", h("link[rel=icon]")), ["<link> is not allowed in <p>"]],
-    [h("p", h("area")), ["<area> is not allowed in <p>"]],
-    [h("dl", h("dt")), ["<dl> is missing <dt> or <dd>"]],
+    [
+      firstChild(h("html", h("p", h("area")))),
+      ["<area> is not allowed in <p>"],
+    ],
+    [h("dl", h("dt")), ["<dl> is missing <dd>"]],
     [
       h("details", "x"),
       ["Text is not allowed at this position in <details>, expected <summary>"],
     ],
     [h("details"), ["<details> is missing <summary>"]],
     [h("title"), ["<title> is missing text"]],
+    [h("picture"), ["<picture> is missing <img>"]],
     [h("head"), ["<head> is missing <title>"]],
     [
       h("head", h("title"), h("title")),
@@ -138,7 +142,9 @@ describe("content.validate", () => {
     expect(validate(firstChild(h("select", h("div", h("option"))))).valid).toBe(
       true,
     );
-    expect(validate(h("div", h("option"))).valid).toBe(false);
+    expect(validate(firstChild(h("body", h("div", h("option"))))).valid).toBe(
+      false,
+    );
   });
 
   it("depends on the context for noscript", () => {
@@ -146,6 +152,43 @@ describe("content.validate", () => {
     const inBody = firstChild(h("body", h("noscript", h("p"))));
     expect(validate(inHead).valid).toBe(false);
     expect(validate(inBody).valid).toBe(true);
+  });
+
+  describe("unknown content", () => {
+    it.each<[string, TestNode]>([
+      ["missing content", h("details", null)],
+      ["required count", h("head", null)],
+      ["order", h("table", h("tbody"), null, h("caption"))],
+      ["alternatives", h("head", null, h("title"), h("title"))],
+      ["div which may be in dl", h("div", h("dt"), h("dd"))],
+      ["div which may be in select", h("div", h("div", h("option")))],
+      ["area which may be in map", h("p", h("area"))],
+    ])("hides errors about %s", (_, node) => {
+      expect(validate(node)).toEqual({ valid: true, errors: [] });
+    });
+
+    it.each<[TestNode, string[]]>([
+      [h("ul", null, h("div")), ["<div> is not allowed in <ul>"]],
+      [h("table", null, "text"), ["Text is not allowed in <table>"]],
+      [h("div", h("li")), ["<li> is not allowed in <div>"]],
+      [
+        firstChild(h("div", h("div", h("dt")))),
+        ["<dt> is not allowed in <div>"],
+      ],
+    ])(
+      "does not hide children which are never allowed %#",
+      (node, expected) => {
+        expect(reasons(node)).toEqual(expected);
+      },
+    );
+
+    it("hides which control of a label is the first", () => {
+      const label = h("label", null, h("input"), h("select"));
+      for (const child of label.children.slice(1)) {
+        const { content } = element(adapt(child as TestNode));
+        expect(content.validateInContext().valid).toBe(true);
+      }
+    });
   });
 
   it("does not check unknown elements", () => {

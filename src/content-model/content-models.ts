@@ -60,6 +60,38 @@ const media: Definition = (element) =>
     ),
   );
 
+/**
+ * The model of a `<div>` depends on what it is in. If the ancestors are only
+ * known up to some `<div>`, everything which may be allowed is.
+ */
+const div: Definition = (element) => {
+  if (element.parent()?.name === "dl") {
+    return withScripts(seq(plus(el("dt")), plus(el("dd"))));
+  }
+  if (hasAncestor(element, ["option", "optgroup", "select"])) {
+    return transparentOnly;
+  }
+  for (const { name } of element.ancestors()) {
+    if (name === "template") {
+      break;
+    }
+    if (name !== "div") {
+      return flow;
+    }
+  }
+  return only(
+    star(
+      choice(
+        flowItem,
+        el("option"),
+        el("optgroup"),
+        el("legend"),
+        ...(element.parent() ? [] : [el("dt"), el("dd")]),
+      ),
+    ),
+  );
+};
+
 /** Whether the element is a drop-down box rather than a list box. */
 export function isDropDown(select: ElementState<any>): boolean {
   const size = parseInt(select.attributes.get("size") ?? "", 10);
@@ -132,14 +164,7 @@ const CONTENT_MODELS: Record<string, Definition> = {
   figcaption: flow,
   main: flow,
   search: flow,
-  div: (element) => {
-    if (element.parent()?.name === "dl") {
-      return withScripts(seq(plus(el("dt")), plus(el("dd"))));
-    }
-    return hasAncestor(element, ["option", "optgroup", "select"])
-      ? transparentOnly
-      : flow;
-  },
+  div,
 
   // Text-level semantics
   a: transparentOnly,

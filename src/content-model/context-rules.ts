@@ -42,8 +42,12 @@ function isLabeledControl(element: State, label: State): boolean {
   if (id !== null) {
     return element.attributes.get("id") === id;
   }
+  let hasUnknown = false;
   const findFirst = (parent: State): State | null => {
     for (const child of parent.options.children?.() ?? []) {
+      if (child === null) {
+        hasUnknown = true;
+      }
       if (child === null || typeof child === "string") {
         continue;
       }
@@ -58,7 +62,12 @@ function isLabeledControl(element: State, label: State): boolean {
   const control = findFirst(label)?.options.node;
   const { node } = element.options;
   // Without the nodes there is no way to tell which descendant is the first.
-  return control === undefined || node === undefined || control === node;
+  return (
+    hasUnknown ||
+    control === undefined ||
+    node === undefined ||
+    control === node
+  );
 }
 
 const isAllowedInCanvas = (element: State): boolean => {
