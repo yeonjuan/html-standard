@@ -1,13 +1,11 @@
 import { IMPLICIT_ROLE } from "../accessibility/implicit-role.js";
 import { AttributeSpecMap } from "../attribute/attribute-spec-map.js";
-import { ElementState } from "./element-state.js";
+import { ContentSpec } from "../content-model/content-spec.js";
+import type { ElementState } from "./element-state.js";
 import * as types from "../types/index.js";
 
-export class ElementSpec implements types.ElementSpec {
-  private state: ElementState;
-  constructor(name: string, options: types.ElementOptions) {
-    this.state = new ElementState(name, options);
-  }
+export class ElementSpec<N> implements types.ElementSpec<N> {
+  constructor(private state: ElementState<N>) {}
 
   implicitRole = () => {
     const role = IMPLICIT_ROLE[this.state.name];
@@ -19,5 +17,9 @@ export class ElementSpec implements types.ElementSpec {
 
   get attributes() {
     return new AttributeSpecMap(this.state);
+  }
+
+  get content() {
+    return new ContentSpec(this.state);
   }
 }

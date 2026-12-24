@@ -37,6 +37,7 @@ The build produces both ESM (`dist/index.js`) and CJS (`dist/index.cjs`) formats
 ### Core Entry Points
 
 - **`element(name, options)`**: Main factory function that creates `ElementSpec` instances
+- **`element(adapter)`**: Same, with the name being part of the adapter
 - **Element name normalization**: All element names are automatically converted to lowercase
 
 ### Layered Architecture
@@ -52,8 +53,7 @@ The codebase follows a three-layer architecture:
 2. **State Layer** (`ElementState`, `AttributesState`)
 
    - Manages element and attribute state
-   - Handles parent/ancestor relationships via `options.ancestors` iterator
-   - Provides attribute access through `options.attributes.get(key)`
+   - Reads everything through an `ElementAdapter` (`src/types/element-adapter.ts`), which describes one element
 
 3. **Definition Layer** (`element-definitions.ts`, attribute types in `src/attribute/validators/`)
    - Contains HTML Standard specifications as data structures
@@ -89,10 +89,19 @@ Each attribute type implements a `validateValue(value)` method.
   - Element-specific attributes as `[name, typeDefinition]` tuples
 - Example: `<link>` defines attributes like `href` (ValidURL), `crossorigin` (EnumeratedAttribute), `rel` (SpaceSeparatedTokens)
 
-#### State Management (`src/state/`)
+#### Content Models (`src/content-model/`)
 
-- **`ElementState`**: Holds element name and options, provides attribute access and ancestor traversal
-- **`AttributesState`**: Wraps the `options.attributes` interface for querying attribute values
+- **`content-models.ts`**: Element name to content model, either data or a function of `ElementState`
+- **`model.ts`**: Building blocks of the models (`seq`, `choice`, `star`, `cat`, `transparent`, ...)
+- **`categories.ts`**: Content categories (flow, phrasing, interactive, ...) including conditional members
+- **`context-rules.ts`**: Restrictions on descendants (e.g. no `<form>` inside `<form>`)
+- **`matcher.ts`**: Matches a list of children against a model
+- **`content-spec.ts`**: `validate()` and `validateInContext()`
+
+#### State Management
+
+- **`ElementState`** (`src/element/`): Holds an element name and the rest of its adapter, provides attribute access and ancestor traversal
+- **`AttributesState`** (`src/attribute/`): Attribute access of an element
 
 ### Data Flow
 
