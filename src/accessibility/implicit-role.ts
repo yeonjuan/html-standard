@@ -1,12 +1,12 @@
 import { ARIA_ROLES } from "./aria-roles.js";
-import { ElementState } from "../element/element-state.js";
+import type { ElementState } from "../element/element-state.js";
 
 /**
  * https://www.w3.org/TR/html-aria/
  */
 export const IMPLICIT_ROLE: Record<
   string,
-  (element: ElementState) => string | null
+  (element: Pick<ElementState, "attributes" | "ancestors">) => string | null
 > = {
   a: (element) =>
     element.attributes.has("href") ? ARIA_ROLES.LINK : ARIA_ROLES.GENERIC,
@@ -49,7 +49,7 @@ export const IMPLICIT_ROLE: Record<
   footer: (element) => {
     const sectioningElements = ["article", "aside", "main", "nav", "section"];
     for (const ancestor of element.ancestors()) {
-      if (sectioningElements.includes(ancestor.name.toLowerCase())) {
+      if (sectioningElements.includes(ancestor.name)) {
         return ARIA_ROLES.GENERIC;
       }
     }
